@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>終極密碼排行榜版</title>
+<style>
+body { font-family: 'PingFang TC', sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+.card { background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 400px; }
+.range { font-size: 2rem; font-weight: bold; color: #d93025; margin: 20px 0; }
+input { width: 80%; padding: 12px; font-size: 1rem; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 10px; }
+button { background: #1a73e8; color: white; border: none; padding: 10px 25px; font-size: 1rem; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+button:hover { background: #1557b0; }
+.leaderboard-box { margin-top: 30px; text-align: left; background: #f8f9fa; padding: 15px; border-radius: 10px; }
+.leaderboard-box h3 { margin-top: 0; color: #333; font-size: 1.1rem; border-bottom: 2px solid #1a73e8; display: inline-block; }
+ul { list-style: none; padding: 0; font-size: 0.9rem; color: #555; }
+li { margin: 5px 0; padding: 3px 0; border-bottom: 1px dashed #ccc; }
+</style>
+</head>
+<body>
+
+<div class="card">
+<h1>終極密碼</h1>
+<div class="range" id="display-range">1 ~ 100</div>
+<input type="number" id="guess-input" placeholder="輸入數字...">
+<button onclick="checkGuess()">提交猜測</button>
+<p id="message">來挑戰吧！</p>
+
+<div class="leaderboard-box">
+<h3>🏆 世界排行榜 (前10名)</h3>
+<ul id="leaderboard"><li>載入中...</li></ul>
+</div>
+</div>
+
+<script>
+// 重要：請換成你自己的 Google Apps Script 網址
+const API_URL = "https://script.google.com/macros/s/AKfycbxDOIehQ88s_Jxrhow1F7gte-lVBL8KDhkrXp1JiKHvGyw9ighs063XiFkt_E0qiMUxuQ/exec";
+
+let answer = Math.floor(Math.random() * 100) + 1;
+let min = 1, max = 100, attempts = 0;
+
+// 網頁開啟時自動讀取排行榜
+window.onload = updateLeaderboard;
+
+async function updateLeaderboard() {
+const list = document.getElementById('leaderboard');
+try {
+const response = await fetch(API_URL);
+const data = await response.json();
+if (data.length === 0) {
+list.innerHTML = '<li>目前還沒有挑戰紀錄</li>';
+} else {
+list.innerHTML = data.map((item, index) =>
+`<li>第 ${index + 1} 名：${item.name} — ${item.score} 次</li>`
+).join('');
+}
+} catch (error) {
+list.innerHTML = '<li>暫時無法讀取排名</li>';
+}
+}
+
+function checkGuess() {
+const input = document.getElementById('guess-input');
+const guess = parseInt(input.value);
+const msg = document.getElementById('message');
+const rangeDisplay = document.getElementById('display-range');
+
+if (isNaN(guess) || guess < min || guess > max) {
+msg.innerText = `請輸入 ${min} 到 ${max} 之間的數字！`;
+return;
+}
+
+attempts++;
+if (guess === answer) {
+msg.innerText = "恭喜答對！";
+finishGame();
+} else if (guess < answer) {
+min = guess;
+msg.innerText = "太小了！";
+} else {
+max = guess;
+msg.innerText = "太大了！";
+}
+rangeDisplay.innerText = `${min} ~ ${max}`;
+input.value = '';
+}
+
+async function finishGame() {
+const name = prompt(`猜對了！你花了 ${attempts} 次。輸入姓名登入排行榜：`);
+if (name && API_URL !== "YOUR_API_URL") {
+try {
+await fetch(API_URL, {
+method: 'POST',
+body: JSON.stringify({ name: name, score: attempts })
+});
+alert("傳送成功！");
+updateLeaderboard(); // 傳完立即重新整理排名
+} catch (e) {
+alert("連線失敗，請檢查 API");
+}
+}
+// 重置遊戲
+answer = Math.floor(Math.random() * 100) + 1;
+min = 1; max = 100; attempts = 0;
+document.getElementById('display-range').innerText = "1 ~ 100";
+}
+</script>
+
+</body>
+</html>
